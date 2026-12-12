@@ -1,0 +1,178 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  isOnline  Boolean @default(false)
+  lastOnlineAt DateTime?
+  messages  Message[]
+  conversations Conversation[]
+  adminConversations ConversationAdmin[]
+  callsMade     Call[] @relation("Caller")
+  callsReceived Call[] @relation("Receiver")
+  notifications Notification[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+
+
+
+
+enum CONVERSATION_TYPE {
+  ONE_TO_ONE
+  GROUP
+}
+
+enum MESSAGE_READ_STATUS {
+  UNREAD
+  READ
+  SENT
+}
+
+
+model Message {
+  id        String @id @default(cuid())
+  type      String @default("TEXT")
+  content   String
+  sender    User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  senderId  String
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId String
+  isRead    MESSAGE_READ_STATUS @default(UNREAD)
+  files     Json?
+  lastMessageConversation Conversation? @relation("LastMessage")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Conversation {
+  id        String @id @default(cuid())
+  name      String?
+  description String?
+  imageUrl  String?
+  type      CONVERSATION_TYPE @default(ONE_TO_ONE)
+  users     User[]
+  messages  Message[]
+  admins    ConversationAdmin[]
+  lastMessageId String? @unique
+  lastMessage Message? @relation("LastMessage", fields: [lastMessageId], references: [id], onDelete: SetNull)
+  calls     Call[]
+  notifications Notification[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ConversationAdmin {
+  id             String @id @default(cuid())
+  userId         String
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, conversationId])
+}
+
+model Call {
+  id             String   @id @default(cuid())
+  type           String   // VIDEO or AUDIO
+  status         String   // RINGING, CONNECTED, COMPLETED, MISSED, REJECTED, BUSY
+  duration       Int?     // duration in seconds
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId String
+  caller         User     @relation("Caller", fields: [callerId], references: [id])
+  callerId       String
+  receiver       User?    @relation("Receiver", fields: [receiverId], references: [id])
+  receiverId     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([conversationId])
+  @@index([callerId])
+  @@index([receiverId])
+}
+model Notification {
+  id             String   @id @default(cuid())
+  type           String   // MESSAGE, CALL_MISSED, etc.
+  content        String
+  isRead         Boolean  @default(false)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+}
