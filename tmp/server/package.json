@@ -1,0 +1,58 @@
+{
+  "name": "server",
+  "module": "src/index.ts",
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "build": "bun build src/index.ts --outdir dist --target bun --minify",
+    "start": "bun run dist/index.js",
+    "db:generate": "bun x prisma generate",
+    "db:migrate": "bun x prisma generate && bun x prisma migrate dev --name init",
+    "db:reset": "bun x prisma migrate reset",
+    "db: studio": "bun x prisma studio",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "bun test",
+    "test:watch": "bun test --watch"
+  },
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/morgan": "^1.9.10",
+    "@types/node": "^25.0.3",
+    "@types/pg": "^8.16.0",
+    "@types/supertest": "^7.2.0",
+    "dotenv": "^17.2.3",
+    "jest": "^30.3.0",
+    "jest-mock-extended": "^4.0.0",
+    "prettier": "^3.8.1",
+    "prisma": "^7.2.0",
+    "supertest": "^7.2.2",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.2.0",
+    "@prisma/client": "^7.2.0",
+    "better-auth": "^1.4.9",
+    "cloudinary": "^2.8.0",
+    "cors": "^2.8.5",
+    "express": "^5.2.1",
+    "helmet": "^8.1.0",
+    "ioredis": "^5.8.2",
+    "kafkajs": "^2.2.4",
+    "morgan": "^1.10.1",
+    "pg": "^8.16.3",
+    "resend": "^6.9.4",
+    "socket.io": "^4.8.3",
+    "winston": "^3.19.0",
+    "zod": "^4.2.1"
+  }
+}
